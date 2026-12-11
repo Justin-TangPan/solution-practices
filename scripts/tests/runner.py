@@ -65,6 +65,8 @@ def discover_practices():
     config = load_project_config()
     formal_practices = set(config.get("formal", {}).get("practices", []))
     entries = []
+    if not PRACTICES_DIR.is_dir():
+        return entries
 
     def _has_deployable_content(path: Path) -> bool:
         scripts = path / "scripts"
@@ -124,6 +126,8 @@ def load_project_config():
 
 def find_unlisted_practices(config=None):
     config = config or load_project_config()
+    if not PRACTICES_DIR.is_dir():
+        return []
     if not config.get("quality_gate", {}).get("reject_unlisted_practice_dirs", False):
         return []
     formal = set(config.get("formal", {}).get("practices", []))
@@ -231,8 +235,11 @@ def main():
         entries = [e for e in entries if e["region"] == args.region]
 
     if not entries:
-        print(f"Error: no matching practices in {PRACTICES_DIR}")
-        sys.exit(1)
+        if args.practice or args.region:
+            print(f"Error: no matching practices in {PRACTICES_DIR}")
+            sys.exit(1)
+        print(f"No tracked practices found in {PRACTICES_DIR}; skipping solution quality gate.")
+        return
 
     print(f"Found {len(entries)} practice instances\n")
     reports = run_checks(entries, args.check)
